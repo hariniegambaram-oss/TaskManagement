@@ -1,289 +1,170 @@
-const STORAGE_KEY = "taskflow_tasks_v1";
+let tasks = JSON.parse(localStorage.getItem("taskflowTasks")) || [];
 
-let tasks = loadTasks();
-let currentPage = "dashboard";
-let currentFilter = "All";
+const taskInput = document.getElementById("taskInput");
+const taskDate = document.getElementById("taskDate");
+const taskPriority = document.getElementById("taskPriority");
+const addTaskBtn = document.getElementById("addTaskBtn");
+const taskList = document.getElementById("taskList");
+const searchInput = document.getElementById("searchInput");
+const filterTasks = document.getElementById("filterTasks");
 
-const $ = id => document.getElementById(id);
+addTaskBtn.addEventListener("click", addTask);
 
-const taskForm = $("taskForm");
-const taskInput = $("taskInput");
-const priorityInput = $("priorityInput");
-const dueDateInput = $("dueDateInput");
-const taskList = $("taskList");
-const emptyMessage = $("emptyMessage");
-const searchInput = $("searchInput");
+taskInput.addEventListener("keydown", function(event) {
+    if (event.key === "Enter") addTask();
+});
 
-function loadTasks() {
-  try {
-    const saved = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) || "[]"
-    );
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-}
+searchInput.addEventListener("input", displayTasks);
+filterTasks.addEventListener("change", displayTasks);
 
 function saveTasks() {
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify(tasks)
-  );
+    localStorage.setItem("taskflowTasks", JSON.stringify(tasks));
+}
+
+function addTask() {
+    const text = taskInput.value.trim();
+
+    if (!text) {
+        alert("Please enter a task!");
+        taskInput.focus();
+        return;
+    }
+
+    tasks.push({
+        id: Date.now(),
+        text: text,
+        date: taskDate.value,
+        priority: taskPriority.value,
+        completed: false
+    });
+
+    taskInput.value = "";
+    taskDate.value = "";
+
+    saveTasks();
+    displayTasks();
+}
+
+function displayTasks() {
+    taskList.innerHTML = "";
+
+    const search = searchInput.value.toLowerCase();
+    const filter = filterTasks.value;
+
+    const filteredTasks = tasks.filter(task => {
+        const matchesSearch = task.text.toLowerCase().includes(search);
+
+        const matchesFilter =
+            filter === "All" ||
+            (filter === "Pending" && !task.completed) ||
+            (filter === "Completed" && task.completed);
+
+        return matchesSearch && matchesFilter;
+    });
+
+    if (filteredTasks.length === 0) {
+        taskList.innerHTML = `
+            <p class="empty-message">No tasks found. Add a new task!</p>
+        `;
+    }
+
+    filteredTasks.forEach(task => {
+        const item = document.createElement("div");
+        item.className = "task-item";
+
+        if (task.completed) {
+            item.classList.add("completed");
+        }
+
+        const info = document.createElement("div");
+        info.className = "task-info";
+
+        const title = document.createElement("h3");
+        title.textContent = task.text;
+
+        const details = document.createElement("p");
+        details.textContent =
+            `Due: ${task.date || "No date"} | Status: ${task.completed ? "Completed" : "Pending"}`;
+
+        const priority = document.createElement("span");
+        priority.className = "priority";
+        priority.textContent = `${task.priority} Priority`;
+
+        info.append(title, details, priority);
+
+        const actions = document.createElement("div");
+        actions.className = "task-actions";
+
+        const completeBtn = document.createElement("button");
+        completeBtn.textContent = task.completed ? "Undo" : "Complete";
+        completeBtn.addEventListener("click", () => toggleTask(task.id));
+
+        const editBtn = document.createElement("button");
+        editBtn.textContent = "Edit";
+        editBtn.className = "edit-btn";
+        editBtn.addEventListener("click", () => editTask(task.id));
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "Delete";
+        deleteBtn.className = "delete-btn";
+        deleteBtn.addEventListener("click", () => deleteTask(task.id));
+
+        actions.append(completeBtn, editBtn, deleteBtn);
+        item.append(info, actions);
+        taskList.appendChild(item);
+    });
+
+    updateStats();
 }
 
 function updateStats() {
-  const completed = tasks.filter(
-    task => task.completed
-  ).length;
+    const completed = tasks.filter(task => task.completed).length;
+    const pending = tasks.length - completed;
 
-  $("totalTasks").textContent = tasks.length;
-  $("completedTasks").textContent = completed;
-  $("pendingTasks").textContent = tasks.length - completed;
+    document.getElementById("totalTasks").textContent = tasks.length;
+    document.getElementById("completedTasks").textContent = completed;
+    document.getElementById("pendingTasks").textContent = pending;
 }
 
-function setPage(page) {
-  currentPage = page;
+function toggleTask(id) {
+    const task = tasks.find(task => task.id === id);
 
-  document.querySelectorAll(".nav-link").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.page === page
-    );
-  });
-
-  const settings = page === "settings";
-
-  $("statsSection").classList.toggle(
-    "hidden",
-    settings || page !== "dashboard"
-  );
-
-  $("taskSection").classList.toggle("hidden", settings);
-  $("settingsSection").classList.toggle("hidden", !settings);
-
-  const titles = {
-    dashboard: [
-      "My Dashboard",
-      "Manage your tasks and achieve your goals.",
-      "My Tasks",
-      "Organize your daily activities"
-    ],
-    tasks: [
-      "My Tasks",
-      "View and manage all your tasks.",
-      "All Tasks",
-      "Keep your tasks organized"
-    ],
-    upcoming: [
-      "Upcoming Tasks",
-      "Tasks with a due date today or later.",
-      "Upcoming",
-      "Your scheduled tasks"
-    ],
-    settings: [
-      "Settings",
-      "Customize your TaskFlow experience.",
-      "",
-      ""
-    ]
-  };
-
-  const [title, subtitle, sectionTitle, sectionSubtitle] =
-    titles[page];
-
-  $("pageTitle").textContent = title;
-  $("pageSubtitle").textContent = subtitle;
-  $("sectionTitle").textContent = sectionTitle;
-  $("sectionSubtitle").textContent = sectionSubtitle;
-
-  $("filters").classList.toggle(
-    "hidden",
-    page === "upcoming"
-  );
-
-  $("taskForm").classList.toggle(
-    "hidden",
-    page === "upcoming"
-  );
-
-  $("searchInput").classList.toggle(
-    "hidden",
-    page === "upcoming"
-  );
-
-  currentFilter = page === "upcoming" ? "All" : currentFilter;
-
-  renderTasks();
-}
-
-function visibleTasks() {
-  const query = searchInput.value.trim().toLowerCase();
-
-  return tasks.filter(task => {
-    const matchesSearch =
-      task.text.toLowerCase().includes(query);
-
-    const matchesFilter =
-      currentFilter === "All" ||
-      (currentFilter === "Completed"
-        ? task.completed
-        : !task.completed);
-
-    const isUpcoming =
-      task.dueDate &&
-      task.dueDate >= new Date().toISOString().slice(0, 10);
-
-    return matchesSearch &&
-      (currentPage === "upcoming" || matchesFilter) &&
-      (currentPage !== "upcoming" || isUpcoming);
-  });
-}
-
-function renderTasks() {
-  taskList.innerHTML = "";
-
-  const shown = visibleTasks();
-
-  shown.forEach(task => {
-    const item = document.createElement("li");
-    item.className = "task-item";
-
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.className = "task-check";
-    checkbox.checked = task.completed;
-
-    checkbox.addEventListener("change", () => {
-      task.completed = checkbox.checked;
-      saveTasks();
-      updateStats();
-      renderTasks();
-    });
-
-    const details = document.createElement("div");
-    details.className = "task-details";
-
-    const name = document.createElement("span");
-    name.className =
-      "task-name" + (task.completed ? " done" : "");
-    name.textContent = task.text;
-
-    const meta = document.createElement("small");
-    meta.className = "task-meta";
-    meta.textContent = task.dueDate
-      ? "Due: " + task.dueDate
-      : "No due date";
-
-    details.append(name, meta);
-
-    const priority = document.createElement("span");
-    priority.className = "priority " + task.priority;
-    priority.textContent = task.priority;
-
-    const remove = document.createElement("button");
-    remove.className = "delete-button";
-    remove.type = "button";
-    remove.textContent = "Delete";
-
-    remove.addEventListener("click", () => {
-      if (
-        !$("confirmDeleteToggle").checked ||
-        confirm("Delete this task?")
-      ) {
-        tasks = tasks.filter(
-          entry => entry.id !== task.id
-        );
-
+    if (task) {
+        task.completed = !task.completed;
         saveTasks();
-        updateStats();
-        renderTasks();
-      }
-    });
-
-    item.append(checkbox, details, priority, remove);
-    taskList.append(item);
-  });
-
-  emptyMessage.classList.toggle(
-    "hidden",
-    shown.length !== 0
-  );
-
-  if (shown.length === 0) {
-    emptyMessage.textContent =
-      currentPage === "upcoming"
-        ? "No upcoming tasks with a due date."
-        : "No tasks to show. Add your first task!";
-  }
+        displayTasks();
+    }
 }
 
-taskForm.addEventListener("submit", event => {
-  event.preventDefault();
+function editTask(id) {
+    const task = tasks.find(task => task.id === id);
 
-  const text = taskInput.value.trim();
+    if (!task) return;
 
-  if (!text) return;
+    const updatedText = prompt("Edit your task:", task.text);
 
-  tasks.unshift({
-    id: crypto.randomUUID
-      ? crypto.randomUUID()
-      : String(Date.now()),
-    text,
-    priority: priorityInput.value,
-    dueDate: dueDateInput.value,
-    completed: false
-  });
+    if (updatedText === null) return;
 
-  saveTasks();
-  taskForm.reset();
-  priorityInput.value = "Medium";
+    if (updatedText.trim() === "") {
+        alert("Task cannot be empty!");
+        return;
+    }
 
-  updateStats();
-  setPage("dashboard");
-});
+    task.text = updatedText.trim();
 
-document.querySelectorAll(".nav-link").forEach(button => {
-  button.addEventListener("click", () => {
-    setPage(button.dataset.page);
-  });
-});
-
-document.querySelectorAll(".filter").forEach(button => {
-  button.addEventListener("click", () => {
-    currentFilter = button.dataset.filter;
-
-    document.querySelectorAll(".filter").forEach(filter => {
-      filter.classList.toggle(
-        "active",
-        filter === button
-      );
-    });
-
-    renderTasks();
-  });
-});
-
-searchInput.addEventListener("input", renderTasks);
-
-$("showStatsToggle").addEventListener("change", event => {
-  $("statsSection").classList.toggle(
-    "hidden",
-    !event.target.checked || currentPage !== "dashboard"
-  );
-});
-
-$("clearCompletedButton").addEventListener("click", () => {
-  if (
-    tasks.some(task => task.completed) &&
-    confirm("Remove all completed tasks?")
-  ) {
-    tasks = tasks.filter(task => !task.completed);
     saveTasks();
-    updateStats();
-    renderTasks();
-  }
-});
+    displayTasks();
+}
 
-updateStats();
-setPage("dashboard");
+function deleteTask(id) {
+    if (!confirm("Are you sure you want to delete this task?")) {
+        return;
+    }
+
+    tasks = tasks.filter(task => task.id !== id);
+
+    saveTasks();
+    displayTasks();
+}
+
+displayTasks();
