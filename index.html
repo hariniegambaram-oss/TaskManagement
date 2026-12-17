@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow | Task Management</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <h2 class="brand">✦ TaskFlow</h2>
+      <p class="menu-title">MENU</p>
+
+      <nav class="navigation">
+        <button class="nav-link active" data-page="dashboard">▦ Dashboard</button>
+        <button class="nav-link" data-page="tasks">✓ My Tasks</button>
+        <button class="nav-link" data-page="upcoming">◷ Upcoming</button>
+        <button class="nav-link" data-page="settings">⚙ Settings</button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <strong>Stay Productive!</strong>
+        <p>Small steps lead to big results.</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="welcome">WELCOME BACK 👋</p>
+          <h1 id="pageTitle">My Dashboard</h1>
+          <p class="subtitle" id="pageSubtitle">
+            Manage your tasks and achieve your goals.
+          </p>
+        </div>
+        <div class="profile">♟ My Workspace</div>
+      </header>
+
+      <section class="stats" id="statsSection">
+        <article class="stat-card">
+          <p>Total Tasks</p>
+          <h2 id="totalTasks">0</h2>
+          <span>All your tasks</span>
+        </article>
+        <article class="stat-card">
+          <p>Completed</p>
+          <h2 id="completedTasks">0</h2>
+          <span>Successfully done</span>
+        </article>
+        <article class="stat-card">
+          <p>Pending</p>
+          <h2 id="pendingTasks">0</h2>
+          <span>Still in progress</span>
+        </article>
+      </section>
+
+      <section class="content-card" id="taskSection">
+        <div class="section-heading">
+          <div>
+            <h2 id="sectionTitle">My Tasks</h2>
+            <p id="sectionSubtitle">Organize your daily activities</p>
+          </div>
+          <input id="searchInput" class="search"
+            type="search" placeholder="Search tasks...">
+        </div>
+
+        <form id="taskForm" class="task-form">
+          <input id="taskInput" type="text"
+            placeholder="What do you need to do?"
+            maxlength="100" required>
+
+          <select id="priorityInput">
+            <option value="Low">Low Priority</option>
+            <option value="Medium" selected>Medium Priority</option>
+            <option value="High">High Priority</option>
+          </select>
+
+          <input id="dueDateInput" type="date">
+
+          <button class="primary-button" type="submit">
+            + Add Task
+          </button>
+        </form>
+
+        <div class="filters" id="filters">
+          <button class="filter active" data-filter="All">All</button>
+          <button class="filter" data-filter="Pending">Pending</button>
+          <button class="filter" data-filter="Completed">Completed</button>
+        </div>
+
+        <ul id="taskList" class="task-list"></ul>
+        <p id="emptyMessage" class="empty-message">
+          No tasks yet. Add your first task!
+        </p>
+      </section>
+
+      <section class="content-card settings-card hidden"
+        id="settingsSection">
+        <h2>Settings</h2>
+        <p class="settings-description">
+          Manage how your TaskFlow app behaves.
+        </p>
+
+        <label class="setting-row">
+          <span>
+            <strong>Show dashboard summary</strong>
+            <small>Display task counts.</small>
+          </span>
+          <input id="showStatsToggle" type="checkbox" checked>
+        </label>
+
+        <label class="setting-row">
+          <span>
+            <strong>Confirm before deleting</strong>
+            <small>Ask before removing a task.</small>
+          </span>
+          <input id="confirmDeleteToggle" type="checkbox" checked>
+        </label>
+
+        <button id="clearCompletedButton"
+          class="secondary-button" type="button">
+          Clear completed tasks
+        </button>
+      </section>
+
+      <footer>
+        © 2026 TaskFlow. Stay focused. Stay productive.
+      </footer>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
